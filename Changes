@@ -1,6 +1,6 @@
 Revision history for App-makefilepl2cpanfile
 
-0.08
+0.08	Tue Dec 15 08:52:25 AM EST 2026
 	[ Bug Fixes ]
 	A conditional entry such as
 	  ($] >= 5.018 ? ('TOML::Tiny' => 0) : ()),

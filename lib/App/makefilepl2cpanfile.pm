@@ -19,11 +19,11 @@ App::makefilepl2cpanfile - Convert Makefile.PL to a cpanfile automatically
 
 =head1 VERSION
 
-This document describes App::makefilepl2cpanfile version 0.07.
+This document describes App::makefilepl2cpanfile version 0.08.
 
 =cut
 
-our $VERSION = '0.07';
+our $VERSION = '0.08';
 
 # -----------------------------------------------------------------------
 # Constants
