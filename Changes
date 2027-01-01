@@ -1,5 +1,15 @@
 Revision history for App-makefilepl2cpanfile
 
+0.09	Fri Jan  1 01:13:22 PM EST 2027
+	[ Bug Fixes ]
+	An unquoted version followed by a closing bracket, as in
+	  ($] >= 5.026 ? ('CGI::Lingua' => 0.15) : ()),
+	was dropped, so the cpanfile had no minimum version.  MIN_PERL_VERSION
+	was lost in the same way when a bracket followed it
+	A conditional entry whose test has brackets of its own, as in
+	  (($] >= 5.026) ? ('CGI::Lingua' => 0.15) : ()),
+	lost its condition
+
 0.08	Tue Dec 15 08:52:25 AM EST 2026
 	[ Bug Fixes ]
 	A conditional entry such as

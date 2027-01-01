@@ -372,4 +372,42 @@ subtest 'only a safe condition is copied' => sub {
 };
 
 
+# A bare version used to take the closing bracket with it ('0.15)'), which
+# is not a version, so the minimum was silently dropped
+subtest 'conditional entry keeps an unquoted version' => sub {
+	my $mf = <<'END_MF';
+WriteMakefile(
+	PREREQ_PM => {
+		($] >= 5.026 ? ('One' => 0.15) : ()),
+		($] >= 5.026 ? ('Two' => 1.5, 'Three' => 2) : ()),
+	},
+	MIN_PERL_VERSION => 5.014);
+END_MF
+	my $rt = App::makefilepl2cpanfile::parse_prereqs($mf)->{runtime}{requires};
+
+	is $rt->{One}{version}, '0.15', 'only entry on the line';
+	is $rt->{Two}{version}, '1.5', 'first of two';
+	is $rt->{Three}{version}, '2', 'last of two';
+
+	like(App::makefilepl2cpanfile::generate(content => $mf, with_develop => 0),
+		qr/^requires 'perl', '5\.014';$/m, 'MIN_PERL_VERSION before a bracket');
+};
+
+subtest 'the test may have brackets of its own' => sub {
+	for my $line (
+		q{(($] >= 5.026) ? ('A' => 0) : ()),},
+		q{( ( $] >= 5.026 ) ? ('A' => 0) : () ),},
+		q{($] >= 5.026) ? ('A' => 0) : (),},
+	) {
+		my $deps = App::makefilepl2cpanfile::parse_prereqs("WriteMakefile(PREREQ_PM => {\n\t$line\n});\n");
+		is $deps->{runtime}{requires}{A}{condition}, '$] >= 5.026', $line;
+	}
+
+	# An unclosed bracket round the test is not the shape which is understood
+	my $deps = App::makefilepl2cpanfile::parse_prereqs(
+		"WriteMakefile(PREREQ_PM => {\n\t((\$] >= 5.026 ? ('A' => 0) : ()),\n});\n");
+	ok !exists $deps->{runtime}{requires}{A}{condition}, 'unbalanced: not kept';
+};
+
+
 done_testing;

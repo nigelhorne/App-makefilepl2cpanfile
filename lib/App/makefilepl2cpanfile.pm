@@ -19,11 +19,11 @@ App::makefilepl2cpanfile - Convert Makefile.PL to a cpanfile automatically
 
 =head1 VERSION
 
-This document describes App::makefilepl2cpanfile version 0.08.
+This document describes App::makefilepl2cpanfile version 0.09.
 
 =cut
 
-our $VERSION = '0.08';
+our $VERSION = '0.09';
 
 # -----------------------------------------------------------------------
 # Constants
@@ -93,7 +93,7 @@ Readonly::Scalar my $VALUE_TOKEN_RE => qr/
 	(?:
 		' ([^'\n]*+) '    # $1: single-quoted
 	|  " ([^"\n]*+) "    # $2: double-quoted
-	|  ([^\s,}\#'"]++)    # $3: bare token, up to a separator
+	|  ([^\s,})\#'"]++)   # $3: bare token, up to a separator or closing bracket
 	)
 /x;
 
@@ -114,14 +114,17 @@ Readonly::Scalar my $PAIR_RE => qr/
 #
 #	($] >= 5.018 ? ('TOML::Tiny' => 0) : ()),
 #
-# Only this shape is understood: a test of $] against a plain number, and an
-# empty false branch.  SECURITY: the condition is copied to the cpanfile as
+# Only this shape is understood: a test of $] against a plain number, which may
+# have brackets of its own, and an empty false branch.  SECURITY: the condition is copied to the cpanfile as
 # Perl code, so $1 and $2 may hold nothing but a fixed operator and digits.
 # Both regexes are anchored and have no nested quantifiers: they are linear.
 Readonly::Scalar my $COND_OPEN_RE => qr/
-	\A \s*+ \(?+ \s*+
+	\A \s*+
+	(?: \( \s*+ )?           # round the whole entry
+	( \( \s*+ )?             # $1: round the test
 	\$\] \s*+ (>=|<=|==|!=|>|<) \s*+
 	( [0-9]++ (?: \.[0-9]++ )?+ ) \s*+
+	(?(1) \) \s*+ )
 	\? \s*+ \(
 /x;
 Readonly::Scalar my $COND_ELSE_RE => qr/
@@ -387,7 +390,8 @@ C<'E<gt>= 1.2, E<lt> 2.0'>.  It is C<0> when there is no requirement.
 C<undef> when there is none.
 
 =item * C<condition> is present only for an entry written as
-C<($] E<gt>= 5.018 ? ('Module' =E<gt> 0) : ())>.  It holds the test
+C<($] E<gt>= 5.018 ? ('Module' =E<gt> 0) : ())>, with or without brackets
+round the test.  It holds the test
 (C<'$] E<gt>= 5.018'>) and the F<cpanfile> line ends C<if $] E<gt>= 5.018;>,
 so the module is asked for only on the Perls that can use it.  Only a
 comparison of C<$]> with a plain number, with an empty false branch, is
@@ -1162,7 +1166,7 @@ sub _extract_pairs {
 		# An empty false branch is required, or the line is read as before.
 		my $condition;
 		if ($line =~ $COND_OPEN_RE) {
-			my ($op, $num) = ($1, $2);
+			my ($op, $num) = ($2, $3);
 			$condition = "\$] $op $num" if $line =~ $COND_ELSE_RE;
 		}
 
