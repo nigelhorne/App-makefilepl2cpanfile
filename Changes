@@ -1,6 +1,6 @@
 Revision history for App-makefilepl2cpanfile
 
-0.09	Fri Jan  1 01:13:22 PM EST 2027
+0.09
 	[ Bug Fixes ]
 	An unquoted version followed by a closing bracket, as in
 	  ($] >= 5.026 ? ('CGI::Lingua' => 0.15) : ()),
